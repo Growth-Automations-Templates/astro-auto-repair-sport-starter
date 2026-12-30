@@ -1,0 +1,474 @@
+{
+  "slug": "auto-repair-launch-pack",
+  "title": "Auto Repair Launch Pack",
+  "description": "Built for independent auto repair shops to eliminate service-desk phone tag with vehicle-aware intake, bring back deferred brake and suspension estimates politely, and keep bays full with repeat maintenance.",
+  "version": 1,
+  "changes": null,
+  "definition": {
+    "items": [
+      {
+        "key": "auto_service_request",
+        "kind": "form",
+        "name": "Auto service and repair request",
+        "content": {
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Your name",
+              "required": true
+            },
+            {
+              "name": "phone",
+              "type": "tel",
+              "label": "Phone number",
+              "required": true
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email address",
+              "required": true
+            },
+            {
+              "name": "vehicle_ymm",
+              "type": "text",
+              "label": "Vehicle Year, Make, and Model",
+              "required": true,
+              "placeholder": "For example: 2019 Honda CR-V"
+            },
+            {
+              "name": "service_need",
+              "type": "select",
+              "label": "What does your vehicle need?",
+              "options": [
+                "Check-engine light or diagnostic",
+                "Brakes or rotors",
+                "Oil change or factory maintenance",
+                "AC or heating repair",
+                "Suspension, steering, or tires",
+                "Battery, alternator, or no-start",
+                "Pre-purchase inspection or other"
+              ],
+              "required": true
+            },
+            {
+              "name": "drop_off_pref",
+              "type": "select",
+              "label": "Preferred drop-off option",
+              "options": [
+                "Next available morning drop-off",
+                "Later this week",
+                "Early-bird or after-hours key drop",
+                "Looking for a rough estimate first"
+              ],
+              "required": true
+            },
+            {
+              "name": "symptoms",
+              "type": "textarea",
+              "label": "What are you noticing?",
+              "required": true,
+              "placeholder": "Noise, warning light, mileage, or fluid spot."
+            }
+          ],
+          "submitText": "Request bay slot",
+          "description": "Captures Year, Make, Model, and symptoms upfront so advisors check parts first.",
+          "successMessage": "Thanks. Our service advisor received your vehicle details and will confirm bay availability and next steps shortly."
+        },
+        "widgetKey": "contact_quote"
+      },
+      {
+        "key": "auto_quick_callback",
+        "kind": "form",
+        "name": "Service advisor callback request",
+        "content": {
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Your name",
+              "required": true
+            },
+            {
+              "name": "phone",
+              "type": "tel",
+              "label": "Phone number",
+              "required": true
+            },
+            {
+              "name": "vehicle_ymm",
+              "type": "text",
+              "label": "Year, Make, and Model",
+              "required": true
+            },
+            {
+              "name": "topic",
+              "type": "select",
+              "label": "How can we help?",
+              "options": [
+                "Repair quote",
+                "Check bay availability",
+                "Warning light question"
+              ]
+            }
+          ],
+          "submitText": "Request callback",
+          "description": "Short form for drivers who want an advisor to look up their vehicle and call.",
+          "successMessage": "Got it. Our service desk will check your vehicle details and call back soon."
+        },
+        "widgetKey": "home_callback"
+      },
+      {
+        "key": "auto_morning_dropoff",
+        "kind": "booking_type",
+        "name": "Vehicle drop-off and diagnostic check-in",
+        "content": {
+          "summary": "Reserve a 15-minute morning check-in to drop off keys, confirm symptoms with a technician, and get a straight inspection report before any repair starts.",
+          "durationMinutes": 15
+        },
+        "widgetKey": "services_estimate"
+      },
+      {
+        "key": "auto_shop_bays",
+        "kind": "pipeline",
+        "name": "Auto Shop Repairs",
+        "content": {
+          "stages": [
+            {
+              "key": "new",
+              "name": "New Request",
+              "rottenDays": 1,
+              "probability": 10
+            },
+            {
+              "key": "dropoff",
+              "name": "Drop-Off Scheduled",
+              "rottenDays": 4,
+              "probability": 35
+            },
+            {
+              "key": "quoted",
+              "name": "Estimate Sent or Deferred",
+              "rottenDays": 14,
+              "probability": 55
+            },
+            {
+              "key": "in_bay",
+              "name": "Approved and In Bay",
+              "rottenDays": null,
+              "probability": 85
+            },
+            {
+              "key": "picked_up",
+              "name": "Picked Up",
+              "rottenDays": null,
+              "probability": 100
+            }
+          ],
+          "markers": {
+            "done": "picked_up",
+            "quoted": "quoted"
+          }
+        }
+      },
+      {
+        "key": "auto_estimate_follow_up",
+        "kind": "follow_up",
+        "name": "Deferred repair estimate follow-up",
+        "content": {
+          "steps": [
+            {
+              "body": "<p>Hi {{firstName|there}},</p><p>Just making sure the inspection notes and repair options we put together came through clearly. Happy to prioritize safety items vs. things that can safely wait.</p><p>Reply here or call {{businessPhone}} anytime.</p><p>{{businessName}}</p>",
+              "subject": "Checking in on your vehicle estimate — {{businessName}}",
+              "waitDays": 2
+            },
+            {
+              "body": "<p>Hi {{firstName|there}},</p><p>One quick check-in on the estimate from {{businessName}}. Zero rush — whenever you want to grab a morning drop-off bay or split the work into phases, reply here or call {{businessPhone}}.</p><p>{{businessName}}<br>{{businessPhone}}</p>",
+              "subject": "Ready to schedule your vehicle repair when you are",
+              "waitDays": 5
+            }
+          ],
+          "description": "Zero-pressure Day 2 and Day 7 follow-up for pending or deferred repairs."
+        }
+      },
+      {
+        "key": "auto_quoted_starts_follow_up",
+        "kind": "stage_trigger",
+        "name": "Moving a ticket to Estimate Sent starts repair follow-up",
+        "content": {
+          "stage": "quoted",
+          "action": "start_follow_up",
+          "followUp": "auto_estimate_follow_up",
+          "pipeline": "auto_shop_bays"
+        }
+      },
+      {
+        "key": "auto_repeat_maintenance",
+        "kind": "task_book",
+        "name": "Post-pickup review and 5-month maintenance check-in",
+        "content": {
+          "steps": [
+            {
+              "key": "next_day_review",
+              "who": "job_owner",
+              "why": "Honest reviews mentioning fair pricing drive new independent shop calls.",
+              "title": "Next-day check confirming smooth drive plus direct Google review link",
+              "dueDays": 1
+            },
+            {
+              "key": "deferred_items_check",
+              "who": "job_owner",
+              "why": "Helpful reminders bring postponed brake or tire jobs back after payday.",
+              "title": "Check in on any deferred safety or maintenance items noted at inspection",
+              "dueDays": 30
+            },
+            {
+              "key": "five_month_oil_check",
+              "who": "installer",
+              "why": "Turns single repairs into loyal multi-year household drivers.",
+              "title": "5-month routine oil, tire rotation, and seasonal battery check invite",
+              "dueDays": 150
+            }
+          ],
+          "description": "Earns honest driver reviews and fills mid-week bays with repeat maintenance."
+        }
+      },
+      {
+        "key": "auto_picked_up_starts_checklist",
+        "kind": "stage_trigger",
+        "name": "Moving a ticket to Picked Up starts repeat maintenance checklist",
+        "content": {
+          "stage": "picked_up",
+          "action": "start_checklist",
+          "pipeline": "auto_shop_bays",
+          "checklist": "auto_repeat_maintenance"
+        }
+      },
+      {
+        "key": "weekly_posting_times",
+        "kind": "social_schedule",
+        "name": "Weekly posting times",
+        "content": {
+          "times": [
+            {
+              "day": 2,
+              "time": "08:00",
+              "networks": [
+                "facebook",
+                "linkedin"
+              ]
+            },
+            {
+              "day": 4,
+              "time": "12:00",
+              "networks": [
+                "facebook",
+                "instagram"
+              ]
+            },
+            {
+              "day": 6,
+              "time": "09:00",
+              "networks": [
+                "facebook"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "plays": [
+      {
+        "key": "enquiry",
+        "why": "Stops phone tag so advisors check parts availability before calling back.",
+        "lane": "customer",
+        "when": {
+          "kind": "in_order"
+        },
+        "items": [
+          "auto_service_request",
+          "auto_quick_callback"
+        ],
+        "title": "Driver submits Year, Make, Model, and symptoms",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "job_opens",
+        "why": "Nothing sits buried in missed calls, texts, or a messy inbox.",
+        "lane": "automatic",
+        "when": {
+          "kind": "stage",
+          "stage": "new"
+        },
+        "items": [
+          "auto_shop_bays"
+        ],
+        "title": "Every new request opens under New",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "book_slot",
+        "why": "Smooths morning counter rush and gets keys on the board quickly.",
+        "lane": "customer",
+        "when": {
+          "kind": "in_order"
+        },
+        "items": [
+          "auto_morning_dropoff"
+        ],
+        "title": "Driver reserves a 15-minute morning drop-off check-in",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "mark_quoted",
+        "why": "Starts polite zero-pressure follow-ups on pending or deferred repairs.",
+        "lane": "owner",
+        "when": {
+          "kind": "stage",
+          "stage": "quoted"
+        },
+        "items": [
+          "auto_quoted_starts_follow_up"
+        ],
+        "title": "Share clear inspection options and move to Estimate Sent",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "auto_follow_up",
+        "why": "Brings deferred brake and suspension jobs back to your bays and stops on reply.",
+        "lane": "automatic",
+        "when": {
+          "kind": "stage",
+          "stage": "quoted"
+        },
+        "items": [
+          "auto_estimate_follow_up"
+        ],
+        "title": "Two helpful estimate check-ins send automatically",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "post_job_checklist",
+        "why": "Builds trust and steady repeat bay volume.",
+        "lane": "owner",
+        "when": {
+          "kind": "stage",
+          "stage": "picked_up"
+        },
+        "items": [
+          "auto_picked_up_starts_checklist",
+          "auto_repeat_maintenance"
+        ],
+        "title": "Complete post-pickup review and 5-month maintenance reminders",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "weekly_social",
+        "why": "Earns local trust as the honest neighborhood alternative to dealerships.",
+        "lane": "owner",
+        "when": {
+          "kind": "every",
+          "every": "week"
+        },
+        "items": [
+          "weekly_posting_times"
+        ],
+        "title": "Share plain-English car-care and seasonal check tips weekly",
+        "onByDefault": true,
+        "buyerMayChange": true
+      }
+    ],
+    "questions": [
+      {
+        "key": "shop_name",
+        "help": "Shown as the sender on your follow-up emails.",
+        "label": "What is your auto repair shop called?",
+        "target": {
+          "kind": "live",
+          "field": "businessName"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_phone",
+        "help": "Printed in your emails so customers can call instead of replying.",
+        "label": "Best service-desk phone number",
+        "target": {
+          "kind": "live",
+          "field": "businessPhone"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_street",
+        "help": "Emails to customers must show a postal address.",
+        "label": "Shop street address for drop-offs and email footer",
+        "target": {
+          "kind": "live",
+          "field": "businessAddress"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_city",
+        "label": "Primary city",
+        "target": {
+          "kind": "live",
+          "field": "businessCity"
+        }
+      },
+      {
+        "key": "shop_hours",
+        "help": "For example: Mon to Fri, 7:30 to 5:30.",
+        "label": "Standard bay and drop-off hours",
+        "target": {
+          "kind": "live",
+          "field": "businessHours"
+        }
+      }
+    ],
+    "launchSteps": [
+      {
+        "key": "check_details",
+        "title": "Check your business name, phone, and mailing address",
+        "detail": "These appear on every customer follow-up email the pack sends."
+      },
+      {
+        "key": "sending_address",
+        "title": "Set up the email address your messages come from",
+        "detail": "Automatic follow-up emails stay paused until a sending address is verified.",
+        "doneWhen": {
+          "check": "sending_address"
+        }
+      },
+      {
+        "key": "try_quote_form",
+        "title": "Submit your own main request form once",
+        "detail": "Confirm the submission lands cleanly in Contacts and opens a new tracked job."
+      },
+      {
+        "key": "review_emails",
+        "title": "Read the follow-up emails and tune them to sound like you",
+        "detail": "Follow-ups arrive turned off so nothing goes out before you review them."
+      },
+      {
+        "key": "turn_on_follow_up",
+        "title": "Turn the automatic follow-up on",
+        "detail": "Once on, moving a job to the quoted stage starts the follow-up automatically.",
+        "doneWhen": {
+          "item": "auto_estimate_follow_up",
+          "check": "item_on"
+        }
+      }
+    ],
+    "leadBecomesJob": true,
+    "definitionVersion": 2
+  }
+}
